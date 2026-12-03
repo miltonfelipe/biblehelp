@@ -1,0 +1,907 @@
+<title>Adam to Solomon Lifespans</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a header with controls, a year scrubber, a Gantt-style lifespan chart crossed by the Flood, then detail + events side by side. */
+:root{
+  --bg:#f3f6f7; --surface:#ffffff; --ink:#16222b; --muted:#5a6a76; --line:#d6dfe4; --grid:#e7edf0;
+  --water:#2b6c9c; --water-soft:rgba(43,108,156,.14);
+  --pre:#9a6026; --fy:#b23a48; --surv:#16806f; --post:#5f50b0; --unk:#8a97a1;
+  --tx-mt:#33495a; --tx-lxx:#a8367f; --tx-sp:#6a7a12; --hl:#fbeec4;
+  --display:"Literata",Georgia,"Times New Roman",serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e161c; --surface:#15212a; --ink:#e2eaef; --muted:#93a3af; --line:#2a3944; --grid:#1d2b35;
+  --water:#6daee0; --water-soft:rgba(109,174,224,.16);
+  --pre:#d99c5c; --fy:#e6707e; --surv:#4cc4ae; --post:#a89af2; --unk:#7e8c97; --tx-mt:#c3d2dd; --tx-lxx:#e48cc8; --tx-sp:#bccd5c; --hl:#4a3e17; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e161c; --surface:#15212a; --ink:#e2eaef; --muted:#93a3af; --line:#2a3944; --grid:#1d2b35;
+  --water:#6daee0; --water-soft:rgba(109,174,224,.16);
+  --pre:#d99c5c; --fy:#e6707e; --surv:#4cc4ae; --post:#a89af2; --unk:#7e8c97; --tx-mt:#c3d2dd; --tx-lxx:#e48cc8; --tx-sp:#bccd5c; --hl:#4a3e17; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1200px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:18px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(1.6rem,3.4vw,2.3rem);margin:0;line-height:1.15;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0;max-width:62ch}
+h2{font-family:var(--display);font-weight:500;font-size:1.15rem;margin:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;color:var(--ink);font:500 13px var(--body);padding:6px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--water);color:var(--surface)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ctl-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+button:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.scrub{display:grid;gap:10px}
+.scrub-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.year{font-family:var(--mono);font-size:1.6rem;font-weight:500;font-variant-numeric:tabular-nums}
+.rel{font-family:var(--mono);color:var(--muted);font-size:.95rem}
+.ev-now{color:var(--water);font-weight:600}
+.scrub-row{display:flex;gap:8px;align-items:center}
+.scrub-row input[type=range]{flex:1;min-width:0;accent-color:var(--water)}
+.icon-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;min-width:36px;height:34px;cursor:pointer;font:600 14px var(--body)}
+.icon-btn:hover{border-color:var(--water)}
+.alive{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 10px 2px 6px;font-size:13px;background:var(--bg);cursor:pointer;color:var(--ink)}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.chip b{font-weight:600}
+.chip span{font-family:var(--mono);color:var(--muted);font-size:12px}
+.chip.unk{border-style:dashed}
+.chip.era{border-color:var(--water);background:var(--water-soft);font-style:italic}
+.chip.era i{background:var(--water)}
+.counts{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted)}
+.counts strong{color:var(--ink);font-family:var(--mono)}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:18px;height:8px;border-radius:2px;display:inline-block}
+.chart-box{overflow-x:auto;border-radius:8px}
+#chart{display:block;font-family:var(--body);user-select:none}
+#chart .row{cursor:pointer}
+#chart .row:hover .bar{filter:brightness(1.08)}
+#chart text{fill:var(--ink)}
+#chart .muted{fill:var(--muted)}
+
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:820px){.split{grid-template-columns:minmax(0,1fr)}}
+.detail{display:grid;gap:10px;min-width:0}
+.d-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.d-name{font-family:var(--display);font-size:1.5rem;font-weight:700}
+.pill{font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;color:var(--surface)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.fact{border-top:2px solid var(--line);padding-top:4px}
+.fact dt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.fact dd{margin:0;font-family:var(--mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.note{margin:0;max-width:65ch}
+.refs{display:flex;flex-wrap:wrap;gap:6px}
+.refs a{font-family:var(--mono);font-size:13px;color:var(--water);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.refs a:hover{border-color:var(--water)}
+.ref{display:inline-flex;align-items:center;gap:2px}
+.refs a.lxx,.ev-r a.lxx{font-size:10px;letter-spacing:.06em;padding:1px 5px;border-radius:4px;border:1px solid var(--line);color:var(--muted);text-decoration:none}
+.ev-r a{color:var(--water);text-decoration:none}
+.small-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:4px 0 0}
+.contemp{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 14px;font-size:13px}
+.contemp button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted var(--line);padding:2px 0}
+.contemp button:hover{color:var(--water)}
+.contemp span{font-family:var(--mono);color:var(--muted)}
+
+.events{list-style:none;margin:0;padding:0;display:grid}
+.events li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--grid);cursor:pointer}
+.events li:hover .ev-t{color:var(--water)}
+.events li.cur{background:var(--water-soft);border-radius:6px}
+.ev-y{font-family:var(--mono);color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.ev-t{font-size:14px}
+.ev-r{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.ev-list{max-height:520px;overflow-y:auto}
+.method{color:var(--muted);font-size:14px;display:grid;gap:8px}
+.method p{margin:0;max-width:80ch}
+.cmp-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.cmp-key{border:1px solid var(--line);border-top:3px solid var(--c);border-radius:8px;padding:10px 12px;display:grid;gap:8px;background:var(--bg);min-width:0}
+.cmp-key.on{box-shadow:inset 0 0 0 1px var(--c)}
+.ck-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ck-name{font-weight:600;display:flex;align-items:center;gap:6px}
+.ck-name i,.each i,.cmp th i{width:10px;height:10px;border-radius:2px;background:var(--c);display:inline-block;flex:none}
+.ck-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;font:500 12px var(--body);padding:3px 8px;cursor:pointer}
+.ck-btn:hover{border-color:var(--c)}
+.ck-btn[disabled]{opacity:.55;cursor:default}
+.cmp-key dl{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:0}
+.cmp-key dt{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.cmp-key dd{margin:0;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.table-box{overflow-x:auto}
+table.cmp{border-collapse:collapse;font-size:13px;min-width:820px;width:100%}
+.cmp th,.cmp td{padding:4px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
+.cmp thead th{font-weight:600;text-align:right;color:var(--muted);font-size:12px}
+.cmp thead tr:first-child th{color:var(--ink);text-align:left;border-bottom:3px solid var(--c);font-size:13px}
+.cmp thead th:first-child{text-align:left}
+.cmp tbody th{text-align:left;font-weight:500}
+.cmp td{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.cmp td.grp{border-left:1px solid var(--line)}
+.cmp td.diff{background:var(--hl);font-weight:600}
+.cmp td.na{color:var(--muted)}
+.cmp tbody tr{cursor:pointer}
+.cmp tbody tr:hover th{color:var(--water)}
+.cmp tbody tr.sel{background:var(--water-soft)}
+.each{border-collapse:collapse;font-size:13px;width:100%}
+.each th,.each td{padding:3px 6px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
+.each thead th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.each tbody th{text-align:left;font-weight:500;display:flex;align-items:center;gap:6px}
+.each td{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.each tr.cur{background:var(--water-soft)}
+.each td.diff{background:var(--hl);font-weight:600}
+.each-box{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="t-title"></h1>
+      <p class="sub" id="t-sub"></p>
+    </div>
+    <div class="controls">
+      <span class="ctl-label" id="t-text"></span>
+      <div class="seg" role="group" aria-labelledby="t-text">
+        <button type="button" id="tx-mt" data-text="mt"></button>
+        <button type="button" id="tx-lxx" data-text="lxx"></button>
+        <button type="button" id="tx-sp" data-text="sp"></button>
+      </div>
+      <div class="seg" role="group" aria-label="Language / Idioma">
+        <button type="button" id="lang-en" data-lang="en">English</button>
+        <button type="button" id="lang-pt" data-lang="pt">Português</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="panel scrub" aria-labelledby="t-yearhead">
+    <div class="scrub-top">
+      <span class="ctl-label" id="t-yearhead"></span>
+      <span class="year" id="year-out"></span>
+      <span class="rel" id="rel-out"></span>
+      <span class="ev-now" id="ev-out"></span>
+    </div>
+    <div class="scrub-row">
+      <button type="button" class="icon-btn" id="prev-ev" aria-label="Previous event">⟨⟨</button>
+      <button type="button" class="icon-btn" id="minus">−</button>
+      <input type="range" id="year" min="0" max="2400" step="1" value="1656">
+      <button type="button" class="icon-btn" id="plus">+</button>
+      <button type="button" class="icon-btn" id="next-ev" aria-label="Next event">⟩⟩</button>
+      <button type="button" class="icon-btn" id="play" aria-label="Play">▶</button>
+    </div>
+    <div class="counts" id="counts"></div>
+    <div class="alive" id="alive"></div>
+  </section>
+
+  <section class="panel" style="display:grid;gap:12px">
+    <div class="controls" style="justify-content:space-between">
+      <div class="legend" id="legend"></div>
+      <div class="controls">
+        <span class="ctl-label" id="t-range"></span>
+        <div class="seg" role="group" id="range-seg">
+          <button type="button" id="r-all" data-r="all"></button>
+          <button type="button" id="r-pre" data-r="pre"></button>
+          <button type="button" id="r-post" data-r="post"></button>
+          <button type="button" id="r-ex" data-r="ex"></button>
+        </div>
+        <span class="ctl-label" id="t-axis"></span>
+        <div class="seg" role="group" id="axis-seg">
+          <button type="button" id="a-am" data-a="am"></button>
+          <button type="button" id="a-fl" data-a="fl"></button>
+        </div>
+        <span class="ctl-label" id="t-soj"></span>
+        <div class="seg" role="group" aria-labelledby="t-soj">
+          <button type="button" id="sj-auto" data-sj="auto"></button>
+          <button type="button" id="sj-egypt" data-sj="egypt"></button>
+          <button type="button" id="sj-canaan" data-sj="canaan"></button>
+        </div>
+      </div>
+    </div>
+    <div class="chart-box"><svg id="chart" role="img" aria-labelledby="t-title"></svg></div>
+    <p class="small-label" id="t-charthint" style="margin:0"></p>
+  </section>
+
+  <section class="panel" style="display:grid;gap:12px" aria-labelledby="t-compare">
+    <div class="controls" style="justify-content:space-between">
+      <h2 id="t-compare"></h2>
+      <div class="controls">
+        <div class="seg" role="group">
+          <button type="button" id="cv-chart" data-cv="chart"></button>
+          <button type="button" id="cv-table" data-cv="table"></button>
+        </div>
+        <span class="ctl-label" id="t-align"></span>
+        <div class="seg" role="group" aria-labelledby="t-align">
+          <button type="button" id="al-am" data-al="am"></button>
+          <button type="button" id="al-fl" data-al="fl"></button>
+        </div>
+      </div>
+    </div>
+    <p class="note" id="t-compare-sub" style="color:var(--muted)"></p>
+    <div class="cmp-keys" id="cmp-keys"></div>
+    <div class="chart-box" id="cmp-chart-box"><svg id="cmp-chart" role="img" aria-labelledby="t-compare"></svg></div>
+    <div class="table-box" id="cmp-table-box"><table class="cmp" id="cmp-table"></table></div>
+    <p class="small-label" id="t-cmphint" style="margin:0"></p>
+  </section>
+
+  <div class="split">
+    <section class="panel detail" id="detail" aria-live="polite"></section>
+    <section class="panel" style="display:grid;gap:10px">
+      <h2 id="t-events"></h2>
+      <div class="ev-list"><ol class="events" id="events"></ol></div>
+    </section>
+  </div>
+
+  <section class="panel method">
+    <h2 id="t-method" style="color:var(--ink)"></h2>
+    <div id="method"></div>
+  </section>
+</div>
+
+<script>
+(function(){
+let FLOOD = 1656, MAX = 2400;
+const MIN = 0, FADE = 100;
+
+/* ---------- Data ----------
+   Dates are computed from the ages in the text, so each text (mt = Hebrew/Masoretic, lxx = Greek Septuagint) gets its own years.
+   fa = father's age at the birth, life = total years. A value given as {mt,lxx} differs between the texts. */
+const RAW = [
+ {id:'adam',      n:['Adam','Adão'],           life:930, refs:['Gen 1:26-27','Gen 5:1-5']},
+ {id:'seth',      n:['Seth','Sete'],           f:'adam',      fa:{mt:130,lxx:230}, life:912, refs:['Gen 4:25','Gen 5:3','Gen 5:6-8']},
+ {id:'enosh',     n:['Enosh','Enos'],          f:'seth',      fa:{mt:105,lxx:205}, life:905, refs:['Gen 4:26','Gen 5:6','Gen 5:9-11']},
+ {id:'kenan',     n:['Kenan','Cainã'],         f:'enosh',     fa:{mt:90,lxx:190},  life:910, refs:['Gen 5:9','Gen 5:12-14']},
+ {id:'mahalalel', n:['Mahalalel','Maalaleel'], f:'kenan',     fa:{mt:70,lxx:170},  life:895, refs:['Gen 5:12','Gen 5:15-17']},
+ {id:'jared',     n:['Jared','Jarede'],        f:'mahalalel', fa:{mt:65,lxx:165},  life:{mt:962,lxx:962,sp:847}, refs:['Gen 5:15','Gen 5:18-20']},
+ {id:'enoch',     n:['Enoch','Enoque'],        f:'jared',     fa:{mt:162,lxx:162,sp:62},              life:365, taken:true, refs:['Gen 5:18','Gen 5:21-24','Heb 11:5']},
+ {id:'methuselah',n:['Methuselah','Matusalém'],f:'enoch',     fa:{mt:65,lxx:165},  life:{mt:969,lxx:969,sp:720}, refs:['Gen 5:21','Gen 5:25-27']},
+ {id:'lamech',    n:['Lamech','Lameque'],      f:'methuselah',fa:{mt:187,lxx:167,sp:67}, life:{mt:777,lxx:753,sp:653}, refs:['Gen 5:25','Gen 5:28-31']},
+ {id:'noah',      n:['Noah','Noé'],            f:'lamech',    fa:{mt:182,lxx:188,sp:53}, life:950, ark:true, refs:['Gen 5:28-29','Gen 5:32','Gen 7:6','Gen 9:28-29']},
+ {id:'japheth',   n:['Japheth','Jafé'],        f:'noah', fa:500, approx:true, life:null, lastFlood:true, ark:true, refs:['Gen 5:32','Gen 7:13','Gen 9:18-27','Gen 10:21']},
+ {id:'shem',      n:['Shem','Sem'],            f:'noah', fa:502, life:600, ark:true, refs:['Gen 5:32','Gen 7:13','Gen 11:10-11']},
+ {id:'ham',       n:['Ham','Cam'],             f:'noah', fa:500, approx:true, life:null, lastFlood:true, ark:true, refs:['Gen 5:32','Gen 7:13','Gen 9:18-24']},
+ {id:'arphaxad',  n:['Arphaxad','Arfaxade'],   f:'shem',      fa:100,              life:{mt:438,lxx:535}, refs:{mt:['Gen 10:22','Gen 11:10','Gen 11:12-13'],lxx:['Gen 10:22','Gen 11:10','Gen 11:12-13']}},
+ {id:'cainan',    n:['Cainan','Cainã (filho de Arfaxade)'], only:'lxx', f:'arphaxad', fa:135, life:460, refs:['Gen 11:12-13','Luke 3:36']},
+ {id:'shelah',    n:['Shelah','Salá'],         f:{mt:'arphaxad',lxx:'cainan'}, fa:{mt:35,lxx:130,sp:135}, life:{mt:433,lxx:460}, refs:{mt:['Gen 11:12','Gen 11:14-15'],lxx:['Gen 11:13','Gen 11:14-15']}},
+ {id:'eber',      n:['Eber','Héber'],          f:'shelah',    fa:{mt:30,lxx:130,sp:130},  life:{mt:464,lxx:404,sp:404}, refs:['Gen 11:14','Gen 11:16-17']},
+ {id:'peleg',     n:['Peleg','Pelegue'],       f:'eber',      fa:{mt:34,lxx:134,sp:134},  life:{mt:239,lxx:339}, refs:['Gen 10:25','Gen 11:16','Gen 11:18-19']},
+ {id:'reu',       n:['Reu','Reú'],             f:'peleg',     fa:{mt:30,lxx:130,sp:130},  life:{mt:239,lxx:339}, refs:['Gen 11:18','Gen 11:20-21']},
+ {id:'serug',     n:['Serug','Serugue'],       f:'reu',       fa:{mt:32,lxx:132,sp:132},  life:{mt:230,lxx:330}, refs:['Gen 11:20','Gen 11:22-23']},
+ {id:'nahor',     n:['Nahor','Naor'],          f:'serug',     fa:{mt:30,lxx:130,sp:130},  life:{mt:148,lxx:304}, refs:['Gen 11:22','Gen 11:24-25']},
+ {id:'terah',     n:['Terah','Terá'],          f:'nahor',     fa:{mt:29,lxx:179,sp:79},  life:{mt:205,lxx:205,sp:145}, refs:['Gen 11:24','Gen 11:26','Gen 11:32']},
+ {id:'abraham',   n:['Abraham','Abraão'],      f:'terah',     fa:{mt:130,lxx:130,sp:70}, life:175, refs:['Gen 11:26','Gen 11:32','Gen 12:4','Acts 7:4','Gen 21:5','Gen 25:7-8']},
+ {id:'sarah',     n:['Sarah','Sara'],          base:'abraham', off:10, life:127, refs:['Gen 17:17','Gen 23:1-2']},
+ {id:'ishmael',   n:['Ishmael','Ismael'],      f:'abraham',   fa:86,  life:137, refs:['Gen 16:16','Gen 25:17']},
+ {id:'isaac',     n:['Isaac','Isaque'],        f:'abraham',   fa:100, life:180, refs:['Gen 21:5','Gen 35:28-29']},
+ {id:'jacob',     n:['Jacob','Jacó'],          f:'isaac',     fa:60,  life:147, refs:['Gen 25:26','Gen 47:9','Gen 47:28']},
+ {id:'esau',      n:['Esau','Esaú'],           f:'isaac',     fa:60,  life:null, lastOf:'isaac', refs:['Gen 25:26','Gen 35:29']},
+ {id:'joseph',    n:['Joseph','José'],         f:'jacob',     fa:91,  life:110, refs:['Gen 41:46','Gen 45:6','Gen 47:9','Gen 50:22-26']},
+];
+/* Exodus to Solomon. Years are offsets from anchors computed per text:
+   EG = Jacob enters Egypt, E = the Exodus, T = temple begun (1 Kgs 6:1), R = Solomon's accession (T - 3). */
+const LATER = [
+ {id:'egypt',   era:true, n:['Israel in Egypt','Israel no Egito'],          b:['EG',0],  d:['E',0],   refs:['Gen 46:1-7','Exod 12:40-41','Gal 3:17']},
+ {id:'aaron',   n:['Aaron','Arão'],                                         b:['E',-83], d:['E',40],  refs:['Exod 7:7','Num 33:38-39']},
+ {id:'moses',   n:['Moses','Moisés'],                                       b:['E',-80], d:['E',40],  refs:['Exod 2:1-10','Exod 7:7','Acts 7:23-30','Deut 34:7']},
+ {id:'caleb',   n:['Caleb','Calebe'],                                       b:['E',-39], d:null, last:['E',46], refs:['Num 13:6','Josh 14:7-10']},
+ {id:'joshua',  approx:true, n:['Joshua','Josué'],                          b:['E',-40], d:['E',70],  refs:['Exod 33:11','Num 14:30','Josh 13:1','Josh 24:29']},
+ {id:'wild',    era:true, n:['Wilderness years','Anos no deserto'],         b:['E',0],   d:['E',40],  refs:['Num 14:33-34','Josh 5:6']},
+ {id:'judges',  era:true, approx:true, n:['Judges','Juízes'],               b:['E',46],  d:['R',-80], refs:['Judg 2:16-19','Acts 13:20']},
+ {id:'eli',     approx:true, n:['Eli','Eli'],                               b:['R',-223],d:['R',-125],refs:['1Sam 1:9','1Sam 4:15-18']},
+ {id:'samuel',  approx:true, n:['Samuel','Samuel'],                         b:['R',-140],d:['R',-42], refs:['1Sam 1:20','1Sam 3:1-21','1Sam 8:1-5','1Sam 25:1']},
+ {id:'saul',    era:true, n:['Saul’s reign','Reinado de Saul'],             b:['R',-80], d:['R',-40], refs:['1Sam 10:1','Acts 13:21']},
+ {id:'david',   n:['David','Davi'],                                         b:['R',-70], d:['R',0],   refs:['2Sam 5:4-5','1Kgs 2:10-11']},
+ {id:'solomon', era:true, n:['Solomon’s reign','Reinado de Salomão'],       b:['R',0],   d:['R',40],  refs:['1Kgs 2:12','1Kgs 6:1','1Kgs 6:38','1Kgs 11:42']},
+];
+const sojournFor = tx => S.sojourn==='auto' ? (tx==='mt'?'egypt':'canaan') : S.sojourn;
+/* Notes: {en,pt} for both texts, or {mt:{en,pt}, lxx:{en,pt}} when they differ. */
+const NOTES = {
+ adam:{en:'Created on the sixth day. Year 0 of this count is the year of his creation.',pt:'Criado no sexto dia. O ano 0 desta contagem é o ano da sua criação.'},
+ enoch:{en:'Did not die: “God took him” at 365 years old.',pt:'Não morreu: “Deus o tomou para si” aos 365 anos.'},
+ jared:{sp:{en:'The Samaritan text gives him 847 years, so he dies in the year of the Flood, together with Methuselah and Lamech.',pt:'O texto samaritano lhe dá 847 anos, de modo que morre no ano do Dilúvio, junto com Matusalém e Lameque.'}},
+ methuselah:{
+  sp:{en:'Dies at 720 in the year of the Flood, the same year as his grandfather Jared and his son Lamech.',pt:'Morre aos 720 anos no ano do Dilúvio, o mesmo ano de seu avô Jarede e de seu filho Lameque.'},
+  mt:{en:'Died at 969, in the very year the Flood began. The text does not say whether before or during the Flood.',pt:'Morreu aos 969 anos, no mesmo ano em que começou o Dilúvio. O texto não diz se foi antes ou durante o Dilúvio.'},
+  lxx:{en:'By these figures Methuselah dies 14 years after the Flood began, yet he was not in the ark (Gen 7:13; 1 Pet 3:20). Some Greek manuscripts read 187 instead of 167 at Gen 5:25, which puts his death 6 years before the Flood.',pt:'Por estes números Matusalém morre 14 anos depois do início do Dilúvio, embora não estivesse na arca (Gn 7:13; 1Pe 3:20). Alguns manuscritos gregos leem 187 em vez de 167 em Gn 5:25, o que coloca sua morte 6 anos antes do Dilúvio.'}},
+ lamech:{sp:{en:'Dies at 653 in the year of the Flood.',pt:'Morre aos 653 anos no ano do Dilúvio.'},mt:{en:'Died five years before the Flood.',pt:'Morreu cinco anos antes do Dilúvio.'},lxx:{en:'Died 35 years before the Flood.',pt:'Morreu 35 anos antes do Dilúvio.'}},
+ noah:{en:'Was 600 when the Flood began and lived 350 years after it.',pt:'Tinha 600 anos quando o Dilúvio começou e viveu mais 350 anos depois.'},
+ shem:{en:'Was 100 “two years after the Flood” (Gen 11:10), so he was born when Noah was 502.',pt:'Tinha 100 anos “dois anos depois do Dilúvio” (Gn 11:10); portanto nasceu quando Noé tinha 502 anos.'},
+ ham:{en:'Born after Noah turned 500; exact year and death are not recorded. Entered and left the ark.',pt:'Nasceu depois que Noé fez 500 anos; o ano exato e a morte não são registrados. Entrou e saiu da arca.'},
+ japheth:{en:'Born after Noah turned 500; Gen 10:21 can be read as calling him the elder brother. Death not recorded.',pt:'Nasceu depois que Noé fez 500 anos; Gn 10:21 pode ser lido como chamando-o de irmão mais velho. A morte não é registrada.'},
+ arphaxad:{
+  mt:{en:'First of the line born after the Flood, two years after it.',pt:'O primeiro da linhagem nascido depois do Dilúvio, dois anos após.'},
+  sp:{en:'First of the line born after the Flood, two years after it. Fathered Shelah at 135.',pt:'O primeiro da linhagem nascido depois do Dilúvio, dois anos após. Gerou Salá aos 135.'},
+  lxx:{en:'First of the line born after the Flood, two years after it. Fathered Cainan at 135. This edition reads 400 further years (11:13); Rahlfs’ edition reads 430.',pt:'O primeiro da linhagem nascido depois do Dilúvio, dois anos após. Gerou Cainã aos 135. Esta edição lê mais 400 anos (11:13); a edição de Rahlfs lê 430.'}},
+ cainan:{en:'Appears only in the Septuagint text of Genesis 11 and in Luke 3:36. The Hebrew text has no generation between Arphaxad and Shelah.',pt:'Aparece apenas no texto da Septuaginta de Gênesis 11 e em Lucas 3:36. O texto hebraico não tem geração entre Arfaxade e Salá.'},
+ peleg:{
+  mt:{en:'“In his days the earth was divided.” The first of the post-Flood line to die.',pt:'“Em seus dias a terra foi dividida.” O primeiro da linhagem pós-Dilúvio a morrer.'},
+  lxx:{en:'“In his days the earth was divided.”',pt:'“Em seus dias a terra foi dividida.”'},
+  sp:{en:'“In his days the earth was divided.”',pt:'“Em seus dias a terra foi dividida.”'}},
+ eber:{
+  mt:{en:'Outlived Abraham by four years.',pt:'Sobreviveu a Abraão por quatro anos.'},
+  lxx:{en:'This edition reads 270 further years (11:17); Rahlfs’ edition reads 370.',pt:'Esta edição lê mais 270 anos (11:17); a edição de Rahlfs lê 370.'}},
+ nahor:{lxx:{en:'This edition reads 179 at Terah’s birth and 125 further years (11:24-25). Rahlfs’ edition reads 79 and 129, which would place Terah and Abraham 100 years earlier.',pt:'Esta edição lê 179 anos no nascimento de Terá e mais 125 anos (11:24-25). A edição de Rahlfs lê 79 e 129, o que colocaria Terá e Abraão 100 anos antes.'}},
+ terah:{sp:{en:'The Samaritan text gives him 145 years (11:32), so he dies when Abram is 75, the year Abram leaves Haran (12:4; Acts 7:4).',pt:'O texto samaritano lhe dá 145 anos (11:32), de modo que morre quando Abrão tem 75, o ano em que Abrão sai de Harã (12:4; At 7:4).'}},
+ abraham:{mt:{en:'Taken as born when Terah was 130: Terah died at 205 in Haran (11:32), and Abram left at 75 (12:4) after his father died (Acts 7:4). If he was born when Terah was 70 (11:26), shift him 60 years earlier.',pt:'Considerado nascido quando Terá tinha 130 anos: Terá morreu aos 205 em Harã (11:32), e Abrão saiu aos 75 (12:4) depois da morte do pai (At 7:4). Se nasceu quando Terá tinha 70 (11:26), desloque-o 60 anos para trás.'},lxx:{en:'Taken as born when Terah was 130: Terah died at 205 in Haran (11:32), and Abram left at 75 (12:4) after his father died (Acts 7:4). If he was born when Terah was 70 (11:26), shift him 60 years earlier.',pt:'Considerado nascido quando Terá tinha 130 anos: Terá morreu aos 205 em Harã (11:32), e Abrão saiu aos 75 (12:4) depois da morte do pai (At 7:4). Se nasceu quando Terá tinha 70 (11:26), desloque-o 60 anos para trás.'},sp:{en:'Born when Terah was 70 (11:26). With Terah’s 145 years in this text, Abram leaves Haran at 75 right after his father dies (12:4; Acts 7:4), so no adjustment is needed.',pt:'Nasceu quando Terá tinha 70 anos (11:26). Com os 145 anos de Terá neste texto, Abrão sai de Harã aos 75 logo depois da morte do pai (12:4; At 7:4), sem necessidade de ajuste.'}},
+ sarah:{en:'Ten years younger than Abraham. The only woman whose age at death is given in Scripture.',pt:'Dez anos mais nova que Abraão. A única mulher cuja idade ao morrer é dada nas Escrituras.'},
+ ishmael:{en:'Born when Abram was 86.',pt:'Nasceu quando Abrão tinha 86 anos.'},
+ jacob:{en:'Was 130 when he stood before Pharaoh in Egypt.',pt:'Tinha 130 anos quando se apresentou a Faraó no Egito.'},
+ esau:{en:'Twin of Jacob. His death is not recorded; last seen burying Isaac.',pt:'Gêmeo de Jacó. Sua morte não é registrada; aparece por último sepultando Isaque.'},
+ joseph:{en:'30 before Pharaoh (41:46) + 7 years of plenty + 2 of famine (45:6) = 39 when Jacob was 130 (47:9). So Jacob was 91 at his birth.',pt:'30 anos diante de Faraó (41:46) + 7 anos de fartura + 2 de fome (45:6) = 39 quando Jacó tinha 130 (47:9). Logo, Jacó tinha 91 anos quando ele nasceu.'},
+ egypt:()=>{
+  const yrs=byId.egypt.d-byId.egypt.b;
+  return sojournFor(S.text)==='egypt'
+   ? {en:`The Hebrew text of Ex 12:40 says the children of Israel dwelt in Egypt 430 years, so here they run from Jacob’s arrival (Gen 47:9) to the Exodus. Moses’ ancestors Kohath (133) and Amram (137) are the line that has to span this time (Ex 6:18-20).`,
+      pt:`O texto hebraico de Êx 12:40 diz que os filhos de Israel habitaram no Egito 430 anos, por isso aqui eles vão da chegada de Jacó (Gn 47:9) até o Êxodo. Os antepassados de Moisés, Coate (133) e Anrão (137), são a linhagem que precisa cobrir esse tempo (Êx 6:18-20).`}
+   : {en:`The Septuagint and Samaritan texts of Ex 12:40 read “in Egypt and in the land of Canaan”, and Paul counts 430 years from the promise to the Law (Gal 3:17). Here the 430 years start when Abram entered Canaan at 75 (Gen 12:4), which leaves ${yrs} years in Egypt.`,
+      pt:`A Septuaginta e o texto samaritano de Êx 12:40 leem “no Egito e na terra de Canaã”, e Paulo conta 430 anos da promessa até a Lei (Gl 3:17). Aqui os 430 anos começam quando Abrão entrou em Canaã aos 75 (Gn 12:4), o que deixa ${yrs} anos no Egito.`};
+ },
+ aaron:{en:'Three years older than Moses (Ex 7:7). Died on Mount Hor at 123, in the 40th year after the Exodus.',pt:'Três anos mais velho que Moisés (Êx 7:7). Morreu no monte Hor aos 123 anos, no 40º ano após o Êxodo.'},
+ moses:{en:'Was 80 when he spoke to Pharaoh (Ex 7:7). He fled at 40 and returned 40 years later (Acts 7:23, 30), and died at 120 (Deut 34:7).',pt:'Tinha 80 anos quando falou a Faraó (Êx 7:7). Fugiu aos 40 e voltou 40 anos depois (At 7:23, 30), e morreu aos 120 (Dt 34:7).'},
+ caleb:{en:'40 when Moses sent him from Kadesh-barnea, and 85 when he received Hebron 45 years later (Josh 14:7-10). His death is not recorded.',pt:'Tinha 40 anos quando Moisés o enviou de Cades-Barneia, e 85 quando recebeu Hebrom 45 anos depois (Js 14:7-10). Sua morte não é registrada.'},
+ wild:{en:'Forty years in the wilderness, until the generation that left Egypt had died (Num 14:33-34; Josh 5:6).',pt:'Quarenta anos no deserto, até morrer a geração que saiu do Egito (Nm 14:33-34; Js 5:6).'},
+ judges:{en:'From the conquest to Saul. Scripture gives no single total for this period, so here it fills the years left by 1 Kgs 6:1. Acts 13:20 in the KJV mentions about 450 years of judges, which does not fit that total; other manuscripts apply the 450 years to an earlier span.',pt:'Da conquista até Saul. As Escrituras não dão um total único para este período, por isso aqui ele preenche os anos que sobram de 1Rs 6:1. At 13:20 na ARC menciona cerca de 450 anos de juízes, o que não cabe nesse total; outros manuscritos aplicam os 450 anos a um período anterior.'},
+ joshua:{en:'Dies at 110 (Josh 24:29). His age at the Exodus is not given; he was “a young man” at Sinai (Ex 33:11). Here he is placed as a near contemporary of Caleb, the other faithful spy (Num 14:30), so his dates are approximate.',
+  pt:'Morre aos 110 anos (Js 24:29). Sua idade no Êxodo não é dada; ele era “um jovem” no Sinai (Êx 33:11). Aqui ele é colocado como quase contemporâneo de Calebe, o outro espia fiel (Nm 14:30), por isso suas datas são aproximadas.'},
+ eli:{en:'Died at 98 when he heard the ark was taken, after judging Israel 40 years (1 Sam 4:15-18; the Septuagint reads 20). No verse ties his years to the Exodus or to Saul. Here his death is placed about 45 years before Saul’s reign, while Samuel was a youth; the 20 years of the ark at Kiriath-jearim (1 Sam 7:2) fit inside that gap. His dates are approximate.',
+  pt:'Morreu aos 98 anos ao saber que a arca fora tomada, depois de julgar Israel 40 anos (1Sm 4:15-18; a Septuaginta lê 20). Nenhum versículo liga seus anos ao Êxodo ou a Saul. Aqui sua morte é colocada cerca de 45 anos antes do reinado de Saul, quando Samuel era jovem; os 20 anos da arca em Quiriate-Jearim (1Sm 7:2) cabem nesse intervalo. Suas datas são aproximadas.'},
+ samuel:{en:'Samuel’s ages are not given. Here he is about 15 when Eli dies (he was “a boy” at his call, 1 Sam 3:1), about 60 when Israel asks for a king because he is old (1 Sam 8:1-5), and dies shortly before Saul (1 Sam 25:1; 28:3). That makes him about 98, but every one of these dates is an estimate.',
+  pt:'As idades de Samuel não são dadas. Aqui ele tem cerca de 15 anos quando Eli morre (era “um menino” no seu chamado, 1Sm 3:1), cerca de 60 quando Israel pede um rei porque ele está velho (1Sm 8:1-5), e morre pouco antes de Saul (1Sm 25:1; 28:3). Isso lhe dá cerca de 98 anos, mas cada uma dessas datas é uma estimativa.'},
+ saul:{en:'Reigned 40 years according to Acts 13:21. The Hebrew of 1 Sam 13:1 is damaged and gives no clear figure.',pt:'Reinou 40 anos segundo At 13:21. O hebraico de 1Sm 13:1 está danificado e não dá um número claro.'},
+ david:{en:'Was 30 when he became king and reigned 40 years: 7½ in Hebron and 33 in Jerusalem (2 Sam 5:4-5).',pt:'Tinha 30 anos quando se tornou rei e reinou 40 anos: 7 e meio em Hebrom e 33 em Jerusalém (2Sm 5:4-5).'},
+ solomon:{
+  mt:{en:'Began the temple in his 4th year, the 480th year after the Exodus (1 Kgs 6:1), and reigned 40 years (1 Kgs 11:42). His age when he became king is not given.',pt:'Começou o templo no seu 4º ano, o 480º ano após o Êxodo (1Rs 6:1), e reinou 40 anos (1Rs 11:42). Sua idade ao se tornar rei não é dada.'},
+  lxx:{en:'The Septuagint of 1 Kgs 6:1 (3 Kingdoms 6:1) reads the 440th year after the Exodus, not the 480th. Reigned 40 years (1 Kgs 11:42).',pt:'A Septuaginta de 1Rs 6:1 (3 Reinos 6:1) lê o 440º ano após o Êxodo, e não o 480º. Reinou 40 anos (1Rs 11:42).'},
+  sp:{en:'The Samaritan Pentateuch has only the five books of Moses, so this view uses the Hebrew 480 years of 1 Kgs 6:1. Reigned 40 years (1 Kgs 11:42).',pt:'O Pentateuco Samaritano tem apenas os cinco livros de Moisés, por isso esta visão usa os 480 anos hebraicos de 1Rs 6:1. Reinou 40 anos (1Rs 11:42).'}},
+};
+/* Events: k:'b'|'d' ties the year to a person's birth or death; y() computes other years. */
+const EVENTS = [
+ {y:()=>0, en:'Creation of Adam',pt:'Criação de Adão',r:'Gen 1:27'},
+ {k:'b',p:'seth',r:'Gen 5:3'},
+ {k:'b',p:'methuselah',r:'Gen 5:21'},
+ {k:'b',p:'lamech',r:'Gen 5:25'},
+ {k:'d',p:'adam',r:'Gen 5:5'},
+ {k:'d',p:'enoch',en:'Enoch is taken by God',pt:'Enoque é tomado por Deus',r:'Gen 5:24'},
+ {k:'d',p:'seth',r:'Gen 5:8'},
+ {k:'b',p:'noah',r:'Gen 5:28-29'},
+ {k:'d',p:'jared',r:'Gen 5:20'},
+ {y:()=>byId.noah.b+500, en:'Noah is 500; his sons begin to be born',pt:'Noé tem 500 anos; nascem seus filhos',r:'Gen 5:32'},
+ {k:'b',p:'shem',r:'Gen 11:10'},
+ {k:'d',p:'lamech',r:'Gen 5:31'},
+ {k:'d',p:'methuselah',r:'Gen 5:27'},
+ {y:()=>FLOOD, en:'The Flood begins (Noah 600, month 2, day 17)',pt:'Começa o Dilúvio (Noé 600, mês 2, dia 17)',r:'Gen 7:6-11',flood:true},
+ {y:()=>FLOOD+1, en:'The earth is dry; Noah leaves the ark',pt:'A terra seca; Noé sai da arca',r:'Gen 8:13-16',flood:true},
+ {k:'b',p:'arphaxad',en:'Arphaxad is born, two years after the Flood',pt:'Nasce Arfaxade, dois anos após o Dilúvio',r:'Gen 11:10'},
+ {k:'b',p:'cainan',en:'Cainan is born (Septuagint only)',pt:'Nasce Cainã (só na Septuaginta)',r:'Gen 11:12'},
+ {k:'b',p:'peleg',en:'Peleg is born; “in his days the earth was divided”',pt:'Nasce Pelegue; “em seus dias a terra foi dividida”',r:'Gen 10:25'},
+ {k:'b',p:'terah',r:'Gen 11:24'},
+ {k:'d',p:'peleg',r:'Gen 11:19'},
+ {k:'d',p:'noah',r:'Gen 9:29'},
+ {k:'b',p:'abraham',en:'Abram is born',pt:'Nasce Abrão',r:'Gen 11:26; 12:4'},
+ {k:'d',p:'terah',en:'Terah dies; Abram (75) leaves Haran',pt:'Morre Terá; Abrão (75) sai de Harã',r:'Gen 11:32; 12:4'},
+ {k:'b',p:'ishmael',r:'Gen 16:16'},
+ {k:'b',p:'isaac',en:'Isaac is born; Abraham is 100',pt:'Nasce Isaque; Abraão tem 100 anos',r:'Gen 21:5'},
+ {k:'d',p:'sarah',r:'Gen 23:1'},
+ {k:'d',p:'shem',r:'Gen 11:11'},
+ {k:'b',p:'jacob',en:'Jacob and Esau are born',pt:'Nascem Jacó e Esaú',r:'Gen 25:26'},
+ {k:'d',p:'abraham',r:'Gen 25:7'},
+ {k:'d',p:'eber',r:'Gen 11:17'},
+ {k:'b',p:'joseph',r:'Gen 30:24'},
+ {k:'d',p:'isaac',r:'Gen 35:28-29'},
+ {y:()=>byId.jacob.b+130, en:'Jacob (130) goes down to Egypt',pt:'Jacó (130) desce ao Egito',r:'Gen 47:9'},
+ {k:'d',p:'jacob',r:'Gen 47:28'},
+ {k:'d',p:'joseph',en:'Joseph dies at 110: end of Genesis',pt:'Morre José aos 110 anos: fim de Gênesis',r:'Gen 50:26'},
+ {k:'b',p:'aaron',r:'Exod 7:7'},
+ {k:'b',p:'moses',r:'Exod 2:1-10'},
+ {y:()=>ANCH.E-40, en:'Moses (40) flees to Midian',pt:'Moisés (40) foge para Midiã',r:'Exod 2:15; Acts 7:23-29'},
+ {y:()=>ANCH.E, en:'The Exodus: Israel leaves Egypt; the Law at Sinai',pt:'O Êxodo: Israel sai do Egito; a Lei no Sinai',r:'Exod 12:40-41; 19:1'},
+ {y:()=>ANCH.E+1, en:'Tabernacle set up; Caleb (40) spies out Canaan',pt:'O tabernáculo é erguido; Calebe (40) espia Canaã',r:'Exod 40:17; Josh 14:7'},
+ {k:'d',p:'aaron',en:'Aaron dies at 123 on Mount Hor',pt:'Arão morre aos 123 anos no monte Hor',r:'Num 33:38-39'},
+ {k:'d',p:'moses',r:'Deut 34:7'},
+ {y:()=>ANCH.E+40, en:'Israel crosses the Jordan under Joshua',pt:'Israel atravessa o Jordão com Josué',r:'Josh 4:19; 5:6'},
+ {y:()=>ANCH.E+46, en:'Caleb (85) receives Hebron',pt:'Calebe (85) recebe Hebrom',r:'Josh 14:10-13'},
+ {k:'d',p:'joshua',r:'Josh 24:29'},
+ {k:'b',p:'eli',r:'1Sam 4:15'},
+ {k:'b',p:'samuel',r:'1Sam 1:20'},
+ {k:'d',p:'eli',en:'Eli dies at 98 when the ark is captured',pt:'Eli morre aos 98 anos quando a arca é tomada',r:'1Sam 4:15-18'},
+ {y:()=>byId.eli.d+21, approx:true, en:'After 20 years of the ark at Kiriath-jearim, Samuel gathers Israel at Mizpah',pt:'Após 20 anos da arca em Quiriate-Jearim, Samuel reúne Israel em Mispá',r:'1Sam 7:2-6'},
+ {y:()=>ANCH.R-80, en:'Saul becomes king',pt:'Saul se torna rei',r:'1Sam 10:1; Acts 13:21'},
+ {k:'b',p:'david',r:'2Sam 5:4'},
+ {k:'d',p:'samuel',r:'1Sam 25:1'},
+ {y:()=>ANCH.R-40, en:'David (30) becomes king in Hebron',pt:'Davi (30) se torna rei em Hebrom',r:'2Sam 5:4-5'},
+ {y:()=>ANCH.R-33, en:'David reigns over all Israel from Jerusalem',pt:'Davi reina sobre todo Israel em Jerusalém',r:'2Sam 5:5'},
+ {k:'d',p:'david',r:'1Kgs 2:10-11'},
+ {y:()=>ANCH.R, en:'Solomon becomes king',pt:'Salomão se torna rei',r:'1Kgs 2:12'},
+ {y:()=>ANCH.T, en:()=>`Temple foundations laid in Solomon’s 4th year, the ${ANCH.T-ANCH.E+1}th year after the Exodus`,pt:()=>`Fundação do templo no 4º ano de Salomão, ${ANCH.T-ANCH.E+1}º ano após o Êxodo`,r:'1Kgs 6:1'},
+ {y:()=>ANCH.T+7, en:'The temple is finished',pt:'O templo é concluído',r:'1Kgs 6:38'},
+ {y:()=>ANCH.R+40, en:'Solomon dies after 40 years as king',pt:'Salomão morre após 40 anos de reinado',r:'1Kgs 11:42-43'},
+];
+const BOOKS = {Gen:{en:'Gen',pt:'Gn',full:'Genesis',lxx:'genesis'},Acts:{en:'Acts',pt:'At',full:'Acts'},Heb:{en:'Heb',pt:'Hb',full:'Hebrews'},Luke:{en:'Luke',pt:'Lc',full:'Luke'},
+ Exod:{en:'Exod',pt:'Êx',full:'Exodus'},Num:{en:'Num',pt:'Nm',full:'Numbers'},Deut:{en:'Deut',pt:'Dt',full:'Deuteronomy'},
+ Josh:{en:'Josh',pt:'Js',full:'Joshua'},Judg:{en:'Judg',pt:'Jz',full:'Judges'},'1Sam':{en:'1 Sam',pt:'1Sm',full:'1 Samuel'},
+ '2Sam':{en:'2 Sam',pt:'2Sm',full:'2 Samuel'},'1Kgs':{en:'1 Kgs',pt:'1Rs',full:'1 Kings'},Gal:{en:'Gal',pt:'Gl',full:'Galatians'}};
+const VERSION = {en:'KJV',pt:'ARC'};
+
+const T = {
+ en:{title:'Bible Lifespans from Adam to Solomon',
+  sub:'Who was alive in any year from Adam to Solomon, by the ages given in Genesis 5 and 11, the patriarch narratives and the books from Exodus to Kings. Years are counted from Adam’s creation (Anno Mundi).',
+  subText:{mt:(f,a,e)=>`Hebrew (Masoretic) text: the Flood falls in AM ${f} and Abram is born in AM ${a}; the Exodus is in AM ${e}.`,lxx:(f,a,e)=>`Greek Septuagint: the Flood falls in AM ${f} and Abram is born in AM ${a}; the Exodus is in AM ${e}.`,sp:(f,a,e)=>`Samaritan Pentateuch: the Flood falls in AM ${f} and Abram is born in AM ${a}; the Exodus is in AM ${e}.`},
+  textLbl:'Text',mt:'Hebrew (Masoretic)',lxx:'Septuagint (LXX)',sp:'Samaritan (SP)',
+  yearhead:'Year',am:'AM',range:'View',all:'All',pre:'Before Flood',post:'Flood to Joseph',ex:'Exodus to Solomon',soj:'Ex 12:40, the 430 years',sjAuto:'As each text reads',sjEgypt:'All in Egypt',sjCanaan:'From Abram in Canaan',startL:'Start',endL:'End',lengthL:'Length',exodusAt:'Exodus',templeAt:'Temple begun',axis:'Axis',axAM:'Years AM',axFl:'From Flood',
+  beforeF:'before the Flood',afterF:'after the Flood',floodY:'Flood year',flood:'Flood',
+  cats:{era:'Period or reign',pre:'Died before the Flood',fy:'Died in the Flood year',conf:'Outlives the Flood date (not in the ark)',surv:'Lived through the Flood',post:'Born after the Flood',unk:'Death not recorded'},
+  noone:'No one in this genealogy is alive in this year.',born:'born',died:'died',taken:'taken',
+  bornEv:n=>`${n} is born`,diedEv:(n,a)=>`${n} dies at ${a}`,
+  chartHint:'Click a name or bar to see details. Click the time axis to jump to a year.',
+  events:'Key events',method:'How the dates are calculated',
+  bornL:'Born',diedL:'Died',lifespan:'Lifespan',father:'Father',atBirth:'Father’s age',refs:'Bible references',contemp:'Contemporaries (years overlapping)',
+  lxxLink:'Open the Greek Septuagint text',
+  compare:'Compare the three texts',compareSub:'The same genealogy computed from each text. In the table, ages that differ from the Hebrew text are highlighted.',
+  cvChart:'Chart',cvTable:'Table',align:'Align on',alignAM:'Creation (AM)',alignFl:'Flood',
+  floodAt:'Flood',abramAt:'Abram born',gap:'Flood to Abram',josephEnd:'Joseph dies',showText:'Use this text',current:'In use',
+  tShort:{mt:'Hebrew',lxx:'Septuagint',sp:'Samaritan'},person:'Person',faS:'Father’s age',lifeS:'Lifespan',spanS:'Born–died (AM)',
+  inEach:'In each text',bornS:'Born',diedS:'Died',notInText:'Not in this text',
+  cmpHint:{chart:'Each person has one bar per text. Aligning on the Flood shows how long each lived before and after it. Click a row for details.',table:'Click a row for details. “~” marks an approximate age; “?” a death year that is not recorded.'},
+  notRec:'not recorded',lastSeen:'last mentioned',years:'years',
+  calc:(f,a,n)=>`${f} was ${a} when ${n} was born.`,
+  approxCalc:(f,n)=>`${n} was born after ${f} turned 500 (Gen 5:32).`,
+  play:'Play',pause:'Pause',prev:'Previous event',next:'Next event',
+  counts:(a,b,c)=>`<span><strong>${a}</strong> alive</span><span><strong>${b}</strong> already died</span><span><strong>${c}</strong> not yet born</span>`,
+  method:[
+   'Each birth year is the father’s birth year plus the father’s age when the son was born, as stated in the text (“Adam lived 130 years and begot Seth”). Each death year is the birth year plus the total years of life. Use the Text switch to compute the dates from the Hebrew (Masoretic) text, which the KJV, ESV, NIV, ARC, ARA and NVI translate, from the Greek Septuagint, or from the Samaritan Pentateuch.',
+   'The Flood began in Noah’s 600th year (Gen 7:6, 7:11): AM 1656 in the Hebrew text, AM 2242 in the Septuagint and AM 1307 in the Samaritan Pentateuch. Shem was 100 “two years after the Flood” when Arphaxad was born (Gen 11:10).',
+   'Two dates involve a choice. In the Hebrew and Greek texts Abram is placed at Terah’s 130th year, combining Gen 11:32, 12:4 and Acts 7:4; reading Gen 11:26 as his birth year instead moves him 60 years earlier. The Samaritan text needs no such choice: Terah dies at 145, when Abram, born in Terah’s 70th year, is 75. Ham and Japheth have no recorded birth or death year, so their bars are approximate and fade out after their last appearance.',
+   'The Septuagint usually gives fathers 100 more years at the birth of their sons, adds Cainan between Arphaxad and Shelah (as Luke 3:36 also does), and changes some remaining-life figures. Greek editions differ in places: Methuselah 167 or 187 at Lamech’s birth (5:25), Arphaxad 400 or 430 further years (11:13), Eber 270 or 370 (11:17), Nahor 179 or 79 at Terah’s birth (11:24). Where they differ, this page follows the Septuagint text on Midvash; the LXX link beside each Genesis reference opens it.',
+   'The Samaritan Pentateuch, kept by the Samaritan community, follows the Hebrew text from Adam to Mahalalel but gives Jared, Methuselah and Lamech younger ages at fatherhood and shorter lives, so all three die in the year of the Flood. After the Flood it shares the Septuagint’s older ages at fatherhood (without Cainan) while keeping most total lifespans of the Hebrew text, and Terah lives 145 years. These figures follow the comparison table in Wikipedia’s “Genealogies of Genesis” article. There is no online Samaritan text to link, so in this view the reference links open the translation from the Hebrew.',
+   'From the Exodus to Solomon the dates rest on two verses. Exodus 12:40 gives 430 years: the Hebrew text says Israel lived them in Egypt, while the Septuagint and Samaritan texts say “in Egypt and in the land of Canaan”, counting from Abram’s arrival (Gal 3:17 also counts 430 years from the promise to the Law). The “Ex 12:40” switch follows each text by default or applies one reading to all three. Then 1 Kings 6:1 places the start of the temple in Solomon’s 4th year, the 480th year after the Exodus (the 440th in the Septuagint; the Samaritan Pentateuch has only the five books of Moses, so its view uses 480). Moses was 80 at the Exodus and died at 120, Aaron was 83 and died at 123, Caleb was 40 at Kadesh and 85 at Hebron, David was 30 when he began a 40-year reign, and Saul and Solomon each reigned 40 years (Acts 13:21; 1 Kgs 11:42). The period of the Judges fills the remaining years. Ordinal counts such as “the 480th year” can shift a date by one year.',
+   'Joshua, Eli and Samuel have no verse that fixes their years to the Exodus or to Saul. They are placed by stated assumptions: Joshua as a near contemporary of Caleb, Samuel about 60 when Israel asks for a king and dying shortly before Saul, and Eli dying when Samuel was about 15. Their bars, ages and events are marked “~” as approximate, and each person’s note explains the assumption.',
+   'Reference links open Bible Gateway in the King James Version.'
+  ]},
+ pt:{title:'Vidas Bíblicas de Adão a Salomão',
+  sub:'Quem estava vivo em cada ano, de Adão a Salomão, segundo as idades dadas em Gênesis 5 e 11, nas narrativas dos patriarcas e nos livros de Êxodo a Reis. Os anos são contados a partir da criação de Adão (Anno Mundi).',
+  subText:{mt:(f,a,e)=>`Texto hebraico (massorético): o Dilúvio cai em AM ${f} e Abrão nasce em AM ${a}; o Êxodo é em AM ${e}.`,lxx:(f,a,e)=>`Septuaginta grega: o Dilúvio cai em AM ${f} e Abrão nasce em AM ${a}; o Êxodo é em AM ${e}.`,sp:(f,a,e)=>`Pentateuco Samaritano: o Dilúvio cai em AM ${f} e Abrão nasce em AM ${a}; o Êxodo é em AM ${e}.`},
+  textLbl:'Texto',mt:'Hebraico (Massorético)',lxx:'Septuaginta (LXX)',sp:'Samaritano (PS)',
+  yearhead:'Ano',am:'AM',range:'Ver',all:'Tudo',pre:'Antes do Dilúvio',post:'Do Dilúvio a José',ex:'Do Êxodo a Salomão',soj:'Êx 12:40, os 430 anos',sjAuto:'Como cada texto lê',sjEgypt:'Todos no Egito',sjCanaan:'Desde Abrão em Canaã',startL:'Início',endL:'Fim',lengthL:'Duração',exodusAt:'Êxodo',templeAt:'Início do templo',axis:'Eixo',axAM:'Anos AM',axFl:'A partir do Dilúvio',
+  beforeF:'antes do Dilúvio',afterF:'depois do Dilúvio',floodY:'Ano do Dilúvio',flood:'Dilúvio',
+  cats:{era:'Período ou reinado',pre:'Morreu antes do Dilúvio',fy:'Morreu no ano do Dilúvio',conf:'Ultrapassa a data do Dilúvio (fora da arca)',surv:'Sobreviveu ao Dilúvio',post:'Nasceu depois do Dilúvio',unk:'Morte não registrada'},
+  noone:'Ninguém desta genealogia está vivo neste ano.',born:'nasce',died:'morre',taken:'tomado',
+  bornEv:n=>`Nasce ${n}`,diedEv:(n,a)=>`Morre ${n} aos ${a} anos`,
+  chartHint:'Clique em um nome ou barra para ver detalhes. Clique no eixo do tempo para ir a um ano.',
+  events:'Eventos principais',method:'Como as datas são calculadas',
+  bornL:'Nasceu',diedL:'Morreu',lifespan:'Viveu',father:'Pai',atBirth:'Idade do pai',refs:'Referências bíblicas',contemp:'Contemporâneos (anos em comum)',
+  lxxLink:'Abrir o texto grego da Septuaginta',
+  compare:'Compare os três textos',compareSub:'A mesma genealogia calculada por cada texto. Na tabela, as idades que diferem do texto hebraico são destacadas.',
+  cvChart:'Gráfico',cvTable:'Tabela',align:'Alinhar por',alignAM:'Criação (AM)',alignFl:'Dilúvio',
+  floodAt:'Dilúvio',abramAt:'Nasce Abrão',gap:'Do Dilúvio a Abrão',josephEnd:'Morre José',showText:'Usar este texto',current:'Em uso',
+  tShort:{mt:'Hebraico',lxx:'Septuaginta',sp:'Samaritano'},person:'Pessoa',faS:'Idade do pai',lifeS:'Viveu',spanS:'Nasceu–morreu (AM)',
+  inEach:'Em cada texto',bornS:'Nasceu',diedS:'Morreu',notInText:'Não aparece neste texto',
+  cmpHint:{chart:'Cada pessoa tem uma barra por texto. Alinhar pelo Dilúvio mostra quanto cada um viveu antes e depois dele. Clique em uma linha para ver detalhes.',table:'Clique em uma linha para ver detalhes. “~” indica idade aproximada; “?” um ano de morte não registrado.'},
+  notRec:'não registrado',lastSeen:'última menção',years:'anos',
+  calc:(f,a,n)=>`${f} tinha ${a} anos quando ${n} nasceu.`,
+  approxCalc:(f,n)=>`${n} nasceu depois que ${f} fez 500 anos (Gn 5:32).`,
+  play:'Reproduzir',pause:'Pausar',prev:'Evento anterior',next:'Próximo evento',
+  counts:(a,b,c)=>`<span><strong>${a}</strong> vivos</span><span><strong>${b}</strong> já morreram</span><span><strong>${c}</strong> ainda não nasceram</span>`,
+  method:[
+   'O ano de nascimento de cada um é o ano de nascimento do pai mais a idade do pai quando o filho nasceu, conforme o texto (“Adão viveu cento e trinta anos e gerou… Sete”). O ano da morte é o nascimento mais o total de anos vividos. Use a opção Texto para calcular as datas pelo texto hebraico (massorético), que a ARC, ARA, NVI, KJV e ESV traduzem, ou pela Septuaginta grega ou pelo Pentateuco Samaritano.',
+   'O Dilúvio começou no ano 600 da vida de Noé (Gn 7:6, 7:11): AM 1656 no texto hebraico, AM 2242 na Septuaginta e AM 1307 no Pentateuco Samaritano. Sem tinha 100 anos “dois anos depois do Dilúvio” quando gerou Arfaxade (Gn 11:10).',
+   'Duas datas envolvem uma escolha. Nos textos hebraico e grego Abrão foi colocado no 130º ano de Terá, combinando Gn 11:32, 12:4 e At 7:4; ler Gn 11:26 como o ano do seu nascimento o desloca 60 anos para trás. O texto samaritano não exige essa escolha: Terá morre aos 145, quando Abrão, nascido no 70º ano de Terá, tem 75. Cam e Jafé não têm ano de nascimento nem de morte registrados, por isso suas barras são aproximadas e desaparecem depois da última menção.',
+   'A Septuaginta geralmente dá aos pais 100 anos a mais no nascimento dos filhos, acrescenta Cainã entre Arfaxade e Salá (como também faz Lucas 3:36) e muda alguns números de anos restantes. As edições gregas diferem em alguns pontos: Matusalém 167 ou 187 no nascimento de Lameque (5:25), Arfaxade mais 400 ou 430 anos (11:13), Héber 270 ou 370 (11:17), Naor 179 ou 79 no nascimento de Terá (11:24). Onde diferem, esta página segue o texto da Septuaginta no Midvash; o link LXX ao lado de cada referência de Gênesis o abre.',
+   'O Pentateuco Samaritano, preservado pela comunidade samaritana, segue o texto hebraico de Adão a Maalaleel, mas dá a Jarede, Matusalém e Lameque idades menores ao gerar e vidas mais curtas, de modo que os três morrem no ano do Dilúvio. Depois do Dilúvio, compartilha as idades maiores ao gerar da Septuaginta (sem Cainã), mantendo a maior parte das idades totais do texto hebraico, e Terá vive 145 anos. Estes números seguem a tabela comparativa do artigo “Genealogies of Genesis” da Wikipédia. Não há texto samaritano on-line para indicar, por isso nesta visão os links das referências abrem a tradução do hebraico.',
+   'Do Êxodo a Salomão as datas dependem de dois versículos. Êxodo 12:40 dá 430 anos: o texto hebraico diz que Israel os passou no Egito, enquanto a Septuaginta e o texto samaritano dizem “no Egito e na terra de Canaã”, contando desde a chegada de Abrão (Gl 3:17 também conta 430 anos da promessa até a Lei). A opção “Êx 12:40” segue cada texto por padrão ou aplica uma só leitura aos três. Depois, 1 Reis 6:1 coloca o início do templo no 4º ano de Salomão, o 480º ano após o Êxodo (o 440º na Septuaginta; o Pentateuco Samaritano tem apenas os cinco livros de Moisés, por isso sua visão usa 480). Moisés tinha 80 anos no Êxodo e morreu aos 120, Arão tinha 83 e morreu aos 123, Calebe tinha 40 em Cades e 85 em Hebrom, Davi tinha 30 quando começou um reinado de 40 anos, e Saul e Salomão reinaram 40 anos cada (At 13:21; 1Rs 11:42). O período dos Juízes preenche os anos restantes. Contagens ordinais como “o 480º ano” podem deslocar uma data em um ano.',
+   'Josué, Eli e Samuel não têm versículo que fixe seus anos em relação ao Êxodo ou a Saul. Eles são colocados por suposições declaradas: Josué como quase contemporâneo de Calebe, Samuel com cerca de 60 anos quando Israel pede um rei e morrendo pouco antes de Saul, e Eli morrendo quando Samuel tinha cerca de 15 anos. Suas barras, idades e eventos são marcados com “~” como aproximados, e a nota de cada pessoa explica a suposição.',
+   'Os links das referências abrem o Bible Gateway na Almeida Revista e Corrigida (ARC).'
+  ]}
+};
+
+/* ---------- State ---------- */
+const S = {lang:'en', text:'mt', year:1656, sel:'noah', range:'all', axis:'am', cmpView:'chart', cmpAlign:'am', sojourn:'auto'};
+let stored=null;
+try{ stored=JSON.parse(localStorage.getItem('gen-timeline')||'null'); if(stored) Object.assign(S, stored); }catch(e){}
+if (!['en','pt'].includes(S.lang)) S.lang='en';
+if (!['mt','lxx','sp'].includes(S.text)) S.text='mt';
+if (!['chart','table'].includes(S.cmpView)) S.cmpView='chart';
+if (!['am','fl'].includes(S.cmpAlign)) S.cmpAlign='am';
+if (!['auto','egypt','canaan'].includes(S.sojourn)) S.sojourn='auto';
+if (!['all','pre','post','ex'].includes(S.range)) S.range='all';
+function readHash(){ const m=(location.hash||'').slice(1).match(/^(en|pt)(?:-(lxx|sp))?$/); return m?{lang:m[1],text:m[2]||'mt'}:null; }
+const hs=readHash();
+if (hs) Object.assign(S,hs);
+else if (!stored){ try{ if(/^pt/i.test(navigator.language||'')) S.lang='pt'; }catch(e){} }
+function save(){ try{ localStorage.setItem('gen-timeline', JSON.stringify({lang:S.lang,text:S.text,year:S.year,sel:S.sel,range:S.range,axis:S.axis,cmpView:S.cmpView,cmpAlign:S.cmpAlign,sojourn:S.sojourn})); }catch(e){} }
+function writeHash(){ try{ history.replaceState(null,'','#'+S.lang+(S.text==='mt'?'':'-'+S.text)); }catch(e){} }
+
+/* ---------- Build the people for the selected text ---------- */
+let P=[], byId={};
+const isTx = x => x && typeof x==='object' && !Array.isArray(x) && ('mt' in x || 'lxx' in x || 'sp' in x);
+const v = x => isTx(x) ? (x[S.text]!==undefined ? x[S.text] : x.mt) : x;  // Samaritan values default to the Hebrew where they agree
+function endOf(p){ return p.d!=null ? p.d : p.last; }
+function cat(p, fl){
+  if (p.era) return 'era';
+  if (p.d==null && p.b>=fl) return 'unk';
+  if (p.b<fl && (p.d==null || p.d>fl)) return p.ark ? 'surv' : 'conf';
+  if (p.d!=null && p.d<fl) return 'pre';
+  if (p.d===fl) return 'fy';
+  return 'post';
+}
+/* Build the genealogy for one text. Samaritan values default to the Hebrew where they agree. */
+function compute(tx){
+  const vv = x => isTx(x) ? (x[tx]!==undefined ? x[tx] : x.mt) : x;
+  const out=[], map={};
+  for (const r of RAW){
+    if (r.only && r.only!==tx) continue;
+    const p={...r, f:vv(r.f), fa:vv(r.fa), life:vv(r.life), refs:vv(r.refs)};
+    if (r.id==='adam') p.b=0;
+    else if (r.base) p.b=map[r.base].b+r.off;
+    else p.b=map[p.f].b+p.fa;
+    p.d = p.life!=null ? p.b+p.life : null;
+    map[p.id]=p; out.push(p);
+  }
+  const fl=map.noah.b+600;
+  out.forEach(p=>{ if(p.lastFlood) p.last=fl+1; if(p.lastOf) p.last=map[p.lastOf].d; });
+  // Ex 12:40: 430 years from Jacob's arrival in Egypt, or from Abram entering Canaan at 75 (Gen 12:4)
+  const EG = map.jacob.b+130;
+  const E = sojournFor(tx)==='egypt' ? EG+430 : map.abraham.b+75+430;
+  const T = E + (tx==='lxx' ? 439 : 479);   // "480th year" (Septuagint: 440th)
+  const A = {EG, E, T, R:T-3};
+  for (const r of LATER){
+    const p={...r, refs:vv(r.refs)};
+    p.b=A[r.b[0]]+r.b[1];
+    p.d=r.d ? A[r.d[0]]+r.d[1] : null;
+    if (r.last) p.last=A[r.last[0]]+r.last[1];
+    p.life = p.d!=null ? p.d-p.b : null;
+    map[p.id]=p; out.push(p);
+  }
+  out.forEach(p=>{ p.cat=cat(p,fl); });
+  const end=Math.max(...out.map(p=>p.d!=null?p.d:p.last+FADE));
+  return {P:out, byId:map, FLOOD:fl, A, MAX:Math.ceil((end+31)/100)*100};
+}
+const TEXTS=['mt','lxx','sp'];
+const ALL={};
+let ANCH={};
+function build(){ const r=ALL[S.text]; P=r.P; byId=r.byId; FLOOD=r.FLOOD; MAX=r.MAX; ANCH=r.A; }
+function recompute(){ TEXTS.forEach(tx=>ALL[tx]=compute(tx)); build(); }
+const COLOR = {era:'var(--water)',pre:'var(--pre)',fy:'var(--fy)',conf:'var(--fy)',surv:'var(--surv)',post:'var(--post)',unk:'var(--unk)'};
+
+const $ = id=>document.getElementById(id);
+const t = ()=>T[S.lang];
+const nm = p=>p.n[S.lang==='pt'?1:0];
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function noteFor(id){ let n=NOTES[id]; if(!n) return ''; if(typeof n==='function') n=n(); const m=isTx(n)?n[S.text]:n; return m?m[S.lang]:''; }
+
+function parseRef(r){ const m=r.match(/^(\w+) (\d+):(.+)$/); return {b:m[1],c:m[2],v:m[3]}; }
+function refLabel(r){ const p=parseRef(r); return BOOKS[p.b][S.lang]+' '+p.c+':'+p.v; }
+function refUrl(r){ const p=parseRef(r); return 'https://www.biblegateway.com/passage/?search='+encodeURIComponent(BOOKS[p.b].full+' '+p.c+':'+p.v)+'&version='+VERSION[S.lang]; }
+function lxxUrl(r){ const p=parseRef(r); const bk=BOOKS[p.b].lxx; return bk ? `https://midvash.com/lxx/${bk}/${p.c}#v=${p.v}` : null; }
+function refLink(r,cls){
+  let s=`<a href="${refUrl(r)}" target="_blank" rel="noopener"${cls?` class="${cls}"`:''}>${esc(refLabel(r))}</a>`;
+  const lx=S.text==='lxx'?lxxUrl(r):null;
+  if (lx) s+=` <a class="lxx" href="${lx}" target="_blank" rel="noopener" title="${esc(t().lxxLink)}">LXX</a>`;
+  return s;
+}
+function evRefLinks(r){
+  const parts=r.split(';').map(s=>s.trim()); let book='Gen';
+  return parts.map(s=>{ const m=s.match(/^([1-3]?[A-Za-z]+) /); if(m) book=m[1]; else s=book+' '+s; return refLink(s); }).join('; ');
+}
+function relLabel(y){
+  const r=y-FLOOD;
+  if (r===0) return t().floodY;
+  return r<0 ? `${-r} ${t().beforeF}` : `${r} ${t().afterF}`;
+}
+function alive(p,y){ return p.b<=y && y<=endOf(p); }
+function unknownZone(p,y){ return p.d==null && y>p.last && y<=p.last+FADE && p.b<=y; }
+
+function events(){
+  const L=t();
+  return EVENTS.filter(e=>!e.p || byId[e.p]).map(e=>{
+    const p=e.p?byId[e.p]:null;
+    const y = e.k==='b' ? p.b : e.k==='d' ? p.d : e.y();
+    const text = e.en ? (typeof e.en==='function' ? e[S.lang]() : e[S.lang]) : e.k==='b' ? L.bornEv(nm(p)) : L.diedEv(nm(p), p.d-p.b);
+    return {y,text,r:e.r,approx:!!(e.approx||(p&&p.approx))};
+  }).sort((a,b)=>a.y-b.y);
+}
+
+/* ---------- Static text ---------- */
+let EV=[];
+function renderText(){
+  const L=t();
+  document.documentElement.lang = S.lang==='pt'?'pt-BR':'en';
+  document.title = S.lang==='pt' ? 'Vidas de Adão a Salomão' : 'Adam to Solomon Lifespans';
+  $('t-title').textContent=L.title;
+  $('t-sub').textContent=L.sub+' '+L.subText[S.text](FLOOD, byId.abraham.b, ANCH.E);
+  $('t-text').textContent=L.textLbl; $('tx-mt').textContent=L.mt; $('tx-lxx').textContent=L.lxx; $('tx-sp').textContent=L.sp;
+  $('t-yearhead').textContent=L.yearhead; $('t-range').textContent=L.range; $('t-axis').textContent=L.axis;
+  $('r-all').textContent=L.all; $('r-pre').textContent=L.pre; $('r-post').textContent=L.post; $('r-ex').textContent=L.ex;
+  $('t-soj').textContent=L.soj; $('sj-auto').textContent=L.sjAuto; $('sj-egypt').textContent=L.sjEgypt; $('sj-canaan').textContent=L.sjCanaan;
+  document.querySelectorAll('[data-sj]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.sj===S.sojourn));
+  $('a-am').textContent=L.axAM; $('a-fl').textContent=L.axFl;
+  $('t-charthint').textContent=L.chartHint; $('t-events').textContent=L.events; $('t-method').textContent=L.method;
+  $('prev-ev').setAttribute('aria-label',L.prev); $('next-ev').setAttribute('aria-label',L.next);
+  $('play').setAttribute('aria-label', timer?L.pause:L.play);
+  $('method').innerHTML=L.method.map(p=>`<p>${esc(p)}</p>`).join('');
+  const present=new Set(P.map(p=>p.cat));
+  $('legend').innerHTML=['pre','fy','conf','surv','post','unk','era'].filter(c=>present.has(c)).map(c=>`<span><i style="background:${COLOR[c]}${c==='conf'?';background-image:repeating-linear-gradient(45deg,transparent 0 3px,var(--surface) 3px 5px)':''}${c==='era'?';background:var(--water-soft);border:1px solid var(--water)':''}"></i>${esc(L.cats[c])}</span>`).join('');
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.lang===S.lang));
+  document.querySelectorAll('[data-text]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.text===S.text));
+  document.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.r===S.range));
+  document.querySelectorAll('[data-a]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.a===S.axis));
+  EV=events();
+  $('events').innerHTML=EV.map(e=>`<li data-y="${e.y}" tabindex="0"><span class="ev-y">${e.approx?'~':''}${e.y}</span><span><span class="ev-t">${esc(e.text)}</span><br><span class="ev-r">${evRefLinks(e.r)}</span></span></li>`).join('');
+  $('year').max=MAX;
+}
+
+/* ---------- Chart ---------- */
+function ranges(){ return {all:[0,MAX], pre:[0,FLOOD+64], post:[FLOOD-116,byId.joseph.d+40], ex:[ANCH.EG-40,ANCH.R+80]}; }
+const ROW=24, TOP=34, LBL=118, PADR=40;
+let geom=null;
+function renderChart(){
+  const svg=$('chart'); const box=svg.parentElement;
+  const W=Math.max(760, box.clientWidth); const [lo,hi]=ranges()[S.range];
+  const rows=P.filter(p=>endOf(p)+(p.d==null?FADE:0)>=lo && p.b<=hi);
+  const H=TOP+rows.length*ROW+26;
+  const x=y=>LBL+(y-lo)/(hi-lo)*(W-LBL-PADR);
+  geom={x,lo,hi,W,H};
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.setAttribute('width',W); svg.setAttribute('height',H);
+  const span=hi-lo, step = span>2600?300:span>1500?200:100;
+  let s='<defs>';
+  rows.forEach(p=>{ if(p.d==null) s+=`<linearGradient id="fade-${p.id}" x1="0" x2="1"><stop offset="0" stop-color="${COLOR[p.cat]}" stop-opacity=".9"/><stop offset="1" stop-color="${COLOR[p.cat]}" stop-opacity="0"/></linearGradient>`; });
+  s+=`<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--fy)"/><rect width="2" height="6" fill="var(--surface)" opacity=".55"/></pattern>`;
+  s+=`<clipPath id="plot"><rect x="${LBL}" y="0" width="${W-LBL-PADR+6}" height="${H}"/></clipPath></defs>`;
+  s+=`<rect class="axis-hit" x="${LBL}" y="0" width="${W-LBL-PADR}" height="${TOP}" fill="transparent" style="cursor:pointer"/>`;
+  for(let y=Math.ceil(lo/step)*step; y<=hi; y+=step){
+    const X=x(y);
+    s+=`<line x1="${X}" x2="${X}" y1="${TOP-4}" y2="${H-22}" stroke="var(--grid)"/>`;
+    const lab = S.axis==='am' ? y : (y-FLOOD>0?'+':'')+(y-FLOOD);
+    s+=`<text x="${X}" y="${TOP-12}" text-anchor="middle" font-size="11" class="muted" style="font-family:var(--mono);pointer-events:none">${lab}</text>`;
+  }
+  const fx=x(FLOOD), fw=Math.max(6,x(FLOOD+1)-fx);
+  if (FLOOD>=lo && FLOOD<=hi){
+    s+=`<rect x="${fx-fw/2}" y="${TOP-4}" width="${fw}" height="${H-TOP-18}" fill="var(--water)" opacity=".22"/>`;
+    s+=`<rect x="${fx-1}" y="${TOP-4}" width="2" height="${H-TOP-18}" fill="var(--water)"/>`;
+    s+=`<text x="${fx}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="600" style="fill:var(--water)">${t().flood} · ${FLOOD}</text>`;
+  }
+  rows.forEach((p,i)=>{
+    const y0=TOP+i*ROW, cy=y0+ROW/2, sel=p.id===S.sel;
+    const x1=x(Math.max(p.b,lo)), endY=endOf(p);
+    const x2=x(Math.min(endY,hi));
+    const fill = p.cat==='conf' ? 'url(#hatch)' : COLOR[p.cat];
+    s+=`<g class="row" data-id="${p.id}">`;
+    s+=`<rect x="0" y="${y0}" width="${W}" height="${ROW}" fill="${sel?'var(--water-soft)':'transparent'}"/>`;
+    s+=`<text x="${LBL-10}" y="${cy+4}" text-anchor="end" font-size="13" font-weight="${sel?700:500}"${p.era?' font-style="italic"':''}>${esc(nm(p).replace(/ \(.*\)$/,''))}</text>`;
+    s+=`<g clip-path="url(#plot)">`;
+    if (p.era) s+=`<rect class="bar" x="${x1}" y="${cy-6}" width="${Math.max(2,x2-x1)}" height="12" rx="2" fill="var(--water-soft)" stroke="var(--water)"${p.approx?' stroke-dasharray="4 3"':''}/>`;
+    else s+=`<rect class="bar" x="${x1}" y="${cy-6}" width="${Math.max(2,x2-x1)}" height="12" rx="2" fill="${fill}"${p.approx?' fill-opacity=".6" stroke="'+fill+'" stroke-dasharray="4 3"':''}/>`;
+    if (p.d==null){
+      const x3=x(Math.min(p.last+FADE,hi));
+      if (x3>x2) s+=`<rect x="${x2}" y="${cy-6}" width="${x3-x2}" height="12" fill="url(#fade-${p.id})"/>`;
+    }
+    if (p.d!=null && p.d<=hi && p.d>=lo){
+      const lbl = p.taken ? '↑ '+(p.d-p.b) : String(p.d-p.b);
+      s+=`<text x="${x2+5}" y="${cy+4}" font-size="11" class="muted" style="font-family:var(--mono)">${lbl}</text>`;
+    } else if (p.d==null && p.last+FADE<=hi) {
+      s+=`<text x="${x(p.last+FADE)+4}" y="${cy+4}" font-size="11" class="muted" style="font-family:var(--mono)">?</text>`;
+    }
+    s+=`</g></g>`;
+  });
+  if (S.year>=lo && S.year<=hi){
+    const cx=x(S.year);
+    s+=`<line x1="${cx}" x2="${cx}" y1="${TOP-6}" y2="${H-22}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3" pointer-events="none"/>`;
+    s+=`<circle cx="${cx}" cy="${TOP-6}" r="4" fill="var(--ink)" pointer-events="none"/>`;
+  }
+  svg.innerHTML=s;
+}
+$('chart').addEventListener('click',ev=>{
+  const row=ev.target.closest('.row');
+  const svg=$('chart'); const pt=svg.getBoundingClientRect();
+  const px=(ev.clientX-pt.left)*(geom.W/pt.width);
+  if (ev.target.classList.contains('axis-hit')){
+    setYear(Math.round(geom.lo+(px-LBL)/(geom.W-LBL-PADR)*(geom.hi-geom.lo))); return;
+  }
+  if (row){ S.sel=row.dataset.id; renderAll(); }
+});
+
+/* ---------- Year panel ---------- */
+function renderYear(){
+  const L=t(), y=S.year;
+  $('year').value=y;
+  $('year-out').textContent=`${L.am} ${y}`;
+  $('rel-out').textContent=relLabel(y);
+  $('ev-out').textContent=EV.filter(e=>e.y===y).map(e=>e.text).join(' · ');
+  const PP=P.filter(p=>!p.era);
+  const al=PP.filter(p=>alive(p,y)), unk=PP.filter(p=>unknownZone(p,y));
+  const dead=PP.filter(p=>p.d!=null && p.d<y).length;
+  const notyet=PP.filter(p=>p.b>y).length;
+  const eras=P.filter(p=>p.era && p.b<=y && y<p.d);
+  $('counts').innerHTML=L.counts(al.length,dead,notyet);
+  const chip=(p,u)=>{
+    const age=y-p.b; let tag='';
+    if (y===p.b) tag=' ★ '+L.born;
+    else if (y===p.d) tag=' † '+(p.taken?L.taken:L.died);
+    return `<button type="button" class="chip${u?' unk':''}" data-id="${p.id}"><i style="background:${COLOR[p.cat]}"></i><b>${esc(nm(p))}</b><span>${u?'?':(p.approx?'~':'')+age}${tag}</span></button>`;
+  };
+  const eraChips=eras.map(p=>`<button type="button" class="chip era" data-id="${p.id}"><i></i><b>${esc(nm(p))}</b><span>${y-p.b+1}/${p.d-p.b}</span></button>`).join('');
+  $('alive').innerHTML = eraChips + ((al.length||unk.length) ? al.map(p=>chip(p,false)).join('')+unk.map(p=>chip(p,true)).join('') : `<span style="color:var(--muted)">${esc(L.noone)}</span>`);
+  document.querySelectorAll('#events li').forEach(li=>li.classList.toggle('cur', +li.dataset.y===y));
+}
+$('alive').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(b){ S.sel=b.dataset.id; renderAll(); }});
+
+/* ---------- Detail ---------- */
+function renderDetail(){
+  const L=t(); if(!byId[S.sel]) S.sel='noah'; const p=byId[S.sel];
+  const f=p.f?byId[p.f]:null;
+  const dCell = p.d!=null ? `${p.approx?'~':''}AM ${p.d}` : L.notRec;
+  const life = p.d!=null ? `${p.d-p.b} ${L.years}` : '—';
+  let calc='';
+  if (f) calc = p.approx ? L.approxCalc(nm(f),nm(p)) : L.calc(nm(f),p.fa,nm(p));
+  const note = noteFor(p.id);
+  const cont = P.filter(o=>o!==p && !o.era).map(o=>({o,ov:Math.min(endOf(p),endOf(o))-Math.max(p.b,o.b)})).filter(c=>c.ov>0).sort((a,b)=>b.ov-a.ov);
+  const sm='font-size:12px;color:var(--muted);font-family:var(--body)';
+  $('detail').innerHTML = `
+    <div class="d-head"><span class="d-name">${esc(nm(p))}</span><span class="pill" style="background:${COLOR[p.cat]}">${esc(L.cats[p.cat])}</span></div>
+    <dl class="facts" style="margin:0">
+      <div class="fact"><dt>${p.era?L.startL:L.bornL}</dt><dd>${p.approx?'~':''}AM ${p.b}</dd><dd style="${sm}">${esc(relLabel(p.b))}</dd></div>
+      <div class="fact"><dt>${p.era?L.endL:L.diedL}</dt><dd>${esc(dCell)}</dd><dd style="${sm}">${esc(p.d!=null?relLabel(p.d):L.lastSeen+': AM '+p.last)}</dd></div>
+      <div class="fact"><dt>${p.era?L.lengthL:L.lifespan}</dt><dd>${esc(life)}</dd></div>
+      ${f?`<div class="fact"><dt>${L.father}</dt><dd><a href="#" data-go="${f.id}" style="color:var(--water)">${esc(nm(f))}</a></dd><dd style="${sm}">${L.atBirth}: ${p.approx?'~':''}${p.fa}</dd></div>`:''}
+    </dl>
+    ${calc?`<p class="note">${esc(calc)}</p>`:''}
+    ${note?`<p class="note">${esc(note)}</p>`:''}
+    <p class="small-label">${L.inEach}</p>
+    <div class="each-box">${eachTable(p.id)}</div>
+    <p class="small-label">${L.refs}</p>
+    <div class="refs">${p.refs.map(r=>`<span class="ref">${refLink(r)}</span>`).join('')}</div>
+    <p class="small-label">${L.contemp}</p>
+    <div class="contemp">${cont.map(c=>`<button type="button" data-go="${c.o.id}"><b style="font-weight:500">${esc(nm(c.o))}</b><span>${c.o.d==null||p.d==null?'≥':''}${c.ov}</span></button>`).join('')}</div>`;
+}
+$('detail').addEventListener('click',e=>{ const g=e.target.closest('[data-go]'); if(g){ e.preventDefault(); S.sel=g.dataset.go; renderAll(); }});
+
+/* ---------- Comparison of the three texts ---------- */
+const TXC={mt:'var(--tx-mt)',lxx:'var(--tx-lxx)',sp:'var(--tx-sp)'};
+const anyP = id => ALL.mt.byId[id]||ALL.lxx.byId[id]||ALL.sp.byId[id];
+const cmpIds = () => RAW.map(r=>r.id).filter(id=>TEXTS.some(tx=>ALL[tx].byId[id]));
+const faVal = q => q && q.f ? (q.approx?'~':'')+q.fa : '—';
+const lifeVal = q => q ? (q.life!=null?String(q.life):'?') : '—';
+function eachTable(id){
+  const L=t(), m=ALL.mt.byId[id];
+  const rows=TEXTS.map(tx=>{
+    const q=ALL[tx].byId[id];
+    const head=`<th style="--c:${TXC[tx]}"><i></i>${esc(L.tShort[tx])}</th>`;
+    if(!q) return `<tr${tx===S.text?' class="cur"':''}>${head}<td colspan="4" style="text-align:left;color:var(--muted);font-family:var(--body)">${esc(L.notInText)}</td></tr>`;
+    const dfa = tx!=='mt' && (!m || faVal(q)!==faVal(m)), dl = tx!=='mt' && (!m || lifeVal(q)!==lifeVal(m));
+    return `<tr${tx===S.text?' class="cur"':''}>${head}<td${dfa?' class="diff"':''}>${faVal(q)}</td><td${dl?' class="diff"':''}>${lifeVal(q)}</td><td>${q.approx?'~':''}${q.b}</td><td>${q.d!=null?q.d:'?'}</td></tr>`;
+  }).join('');
+  return `<table class="each"><thead><tr><th></th><th>${esc(L.faS)}</th><th>${esc(L.lifeS)}</th><th>${esc(L.bornS)} AM</th><th>${esc(L.diedS)} AM</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function renderCompare(){
+  const L=t();
+  $('t-compare').textContent=L.compare; $('t-compare-sub').textContent=L.compareSub;
+  $('cv-chart').textContent=L.cvChart; $('cv-table').textContent=L.cvTable;
+  $('t-align').textContent=L.align; $('al-am').textContent=L.alignAM; $('al-fl').textContent=L.alignFl;
+  document.querySelectorAll('[data-cv]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.cv===S.cmpView));
+  document.querySelectorAll('[data-al]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.al===S.cmpAlign));
+  $('t-align').hidden = $('al-am').parentElement.hidden = S.cmpView!=='chart';   // alignment only applies to the chart
+  $('cmp-keys').innerHTML=TEXTS.map(tx=>{
+    const A=ALL[tx], ab=A.byId.abraham.b, on=tx===S.text;
+    return `<div class="cmp-key${on?' on':''}" style="--c:${TXC[tx]}">
+      <div class="ck-head"><span class="ck-name"><i></i>${esc(L[tx])}</span><button type="button" class="ck-btn" data-settext="${tx}"${on?' disabled':''}>${esc(on?L.current:L.showText)}</button></div>
+      <dl><div><dt>${esc(L.floodAt)}</dt><dd>AM ${A.FLOOD}</dd></div><div><dt>${esc(L.abramAt)}</dt><dd>AM ${ab}</dd></div>
+      <div><dt>${esc(L.gap)}</dt><dd>${ab-A.FLOOD} ${esc(L.years)}</dd></div><div><dt>${esc(L.josephEnd)}</dt><dd>AM ${A.byId.joseph.d}</dd></div>
+      <div><dt>${esc(L.exodusAt)}</dt><dd>AM ${A.A.E}</dd></div><div><dt>${esc(L.templeAt)}</dt><dd>AM ${A.A.T}</dd></div></dl></div>`;
+  }).join('');
+  $('cmp-chart-box').hidden = S.cmpView!=='chart';
+  $('cmp-table-box').hidden = S.cmpView!=='table';
+  $('t-cmphint').textContent=L.cmpHint[S.cmpView];
+  if (S.cmpView==='chart') renderCmpChart(); else renderCmpTable();
+}
+function renderCmpChart(){
+  const L=t(), svg=$('cmp-chart'), box=svg.parentElement;
+  const W=Math.max(760, box.clientWidth), ids=cmpIds(), fl=S.cmpAlign==='fl';
+  const off = tx => fl ? ALL[tx].FLOOD : 0;
+  const endX = q => q.d!=null ? q.d : q.last+FADE;
+  let lo=0, hi=Math.max(...TEXTS.map(tx=>ALL[tx].MAX));
+  if (fl){
+    lo=Math.floor(Math.min(...TEXTS.map(tx=>-ALL[tx].FLOOD))/100)*100;
+    hi=Math.ceil(Math.max(...TEXTS.map(tx=>Math.max(...ALL[tx].P.map(endX))-ALL[tx].FLOOD))/100)*100+100;
+  }
+  const RH=30, TOP=34, H=TOP+ids.length*RH+(fl?26:40);
+  const x=y=>LBL+(y-lo)/(hi-lo)*(W-LBL-PADR);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.setAttribute('width',W); svg.setAttribute('height',H);
+  const span=hi-lo, step=span>2600?300:span>1500?200:100;
+  let s='<defs>'+TEXTS.map(tx=>`<linearGradient id="cfade-${tx}" x1="0" x2="1"><stop offset="0" stop-color="${TXC[tx]}" stop-opacity=".9"/><stop offset="1" stop-color="${TXC[tx]}" stop-opacity="0"/></linearGradient>`).join('')+`<clipPath id="cplot"><rect x="${LBL}" y="0" width="${W-LBL-PADR+6}" height="${H}"/></clipPath></defs>`;
+  for (let y=Math.ceil(lo/step)*step; y<=hi; y+=step){
+    const X=x(y);
+    s+=`<line x1="${X}" x2="${X}" y1="${TOP-4}" y2="${TOP+ids.length*RH}" stroke="var(--grid)"/>`;
+    s+=`<text x="${X}" y="${TOP-12}" text-anchor="middle" font-size="11" class="muted" style="font-family:var(--mono)">${fl?(y>0?'+':'')+y:y}</text>`;
+  }
+  const bottom=TOP+ids.length*RH;
+  if (fl){
+    s+=`<rect x="${x(0)-1}" y="${TOP-4}" width="2" height="${bottom-TOP+4}" fill="var(--water)"/>`;
+    s+=`<text x="${x(0)}" y="${bottom+18}" text-anchor="middle" font-size="12" font-weight="600" style="fill:var(--water)">${esc(L.flood)}</text>`;
+  } else {
+    TEXTS.forEach((tx,i)=>{
+      const X=x(ALL[tx].FLOOD);
+      s+=`<line x1="${X}" x2="${X}" y1="${TOP-4}" y2="${bottom+4+i*13}" stroke="${TXC[tx]}" stroke-width="1.5" stroke-dasharray="5 3"/>`;
+      s+=`<text x="${X+4}" y="${bottom+14+i*13}" font-size="11" font-weight="600" style="fill:${TXC[tx]}">${esc(L.flood)} · ${esc(L.tShort[tx])} ${ALL[tx].FLOOD}</text>`;
+    });
+  }
+  ids.forEach((id,i)=>{
+    const y0=TOP+i*RH, sel=id===S.sel, any=anyP(id);
+    s+=`<g class="row" data-id="${id}" style="cursor:pointer"><rect x="0" y="${y0}" width="${W}" height="${RH}" fill="${sel?'var(--water-soft)':'transparent'}"/>`;
+    s+=`<text x="${LBL-10}" y="${y0+RH/2+4}" text-anchor="end" font-size="13" font-weight="${sel?700:500}">${esc(nm(any).replace(/ \(.*\)$/,''))}</text><g clip-path="url(#cplot)">`;
+    TEXTS.forEach((tx,k)=>{
+      const q=ALL[tx].byId[id]; if(!q) return;
+      const o=off(tx), by=y0+5+k*7, x1=x(q.b-o), e=q.d!=null?q.d:q.last, x2=x(e-o);
+      s+=`<rect x="${x1}" y="${by}" width="${Math.max(2,x2-x1)}" height="5" rx="1" fill="${TXC[tx]}"><title>${esc(L.tShort[tx])}: AM ${q.b}–${q.d!=null?q.d:'?'}</title></rect>`;
+      if (q.d==null) s+=`<rect x="${x2}" y="${by}" width="${Math.max(0,x(q.last+FADE-o)-x2)}" height="5" fill="url(#cfade-${tx})"/>`;
+    });
+    s+='</g></g>';
+  });
+  svg.innerHTML=s;
+}
+function renderCmpTable(){
+  const L=t(), ids=cmpIds();
+  let h=`<thead><tr><th rowspan="2" style="--c:var(--line)">${esc(L.person)}</th>${TEXTS.map(tx=>`<th colspan="3" style="--c:${TXC[tx]}"><i></i> ${esc(L.tShort[tx])}</th>`).join('')}</tr>`;
+  h+=`<tr>${TEXTS.map(()=>`<th>${esc(L.faS)}</th><th>${esc(L.lifeS)}</th><th>${esc(L.spanS)}</th>`).join('')}</tr></thead><tbody>`;
+  ids.forEach(id=>{
+    const m=ALL.mt.byId[id];
+    h+=`<tr data-id="${id}"${id===S.sel?' class="sel"':''}><th>${esc(nm(anyP(id)))}</th>`;
+    TEXTS.forEach(tx=>{
+      const q=ALL[tx].byId[id];
+      if(!q){ h+='<td class="grp na">—</td><td class="na">—</td><td class="na">—</td>'; return; }
+      const dfa = tx!=='mt' && (!m || faVal(q)!==faVal(m)), dl = tx!=='mt' && (!m || lifeVal(q)!==lifeVal(m));
+      h+=`<td class="grp${dfa?' diff':''}">${faVal(q)}</td><td${dl?' class="diff"':''}>${lifeVal(q)}</td><td>${q.approx?'~':''}${q.b}–${q.d!=null?q.d:'?'}</td>`;
+    });
+    h+='</tr>';
+  });
+  $('cmp-table').innerHTML=h+'</tbody>';
+}
+
+/* ---------- Controls ---------- */
+function clampYear(y){ return Math.max(MIN,Math.min(MAX,y)); }
+function setYear(y){ S.year=clampYear(y); renderYear(); renderChart(); save(); }
+function renderAll(){ renderText(); renderYear(); renderChart(); renderDetail(); renderCompare(); save(); }
+function setText(tx){
+  if (tx===S.text) return;
+  const rel=S.year-FLOOD;           // keep the same position relative to the Flood
+  S.text=tx; build();
+  S.year=clampYear(FLOOD+rel);
+  writeHash(); renderAll();
+}
+$('year').addEventListener('input',e=>setYear(+e.target.value));
+$('minus').onclick=()=>setYear(S.year-1);
+$('plus').onclick=()=>setYear(S.year+1);
+$('prev-ev').onclick=()=>{ const y=[...EV].reverse().find(e=>e.y<S.year); if(y) setYear(y.y); };
+$('next-ev').onclick=()=>{ const y=EV.find(e=>e.y>S.year); if(y) setYear(y.y); };
+let timer=null;
+$('play').onclick=()=>{
+  if (timer){ clearInterval(timer); timer=null; $('play').textContent='▶'; $('play').setAttribute('aria-label',t().play); return; }
+  if (S.year>=MAX) S.year=0;
+  $('play').textContent='❚❚'; $('play').setAttribute('aria-label',t().pause);
+  timer=setInterval(()=>{ if(S.year>=MAX){ $('play').click(); return; } setYear(S.year+(MAX>3000?6:4)); },60);
+};
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ S.lang=b.dataset.lang; writeHash(); renderAll(); });
+document.querySelectorAll('[data-text]').forEach(b=>b.onclick=()=>setText(b.dataset.text));
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ S.range=b.dataset.r; renderAll(); });
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ S.axis=b.dataset.a; renderAll(); });
+$('events').addEventListener('click',e=>{ if(e.target.closest('a')) return; const li=e.target.closest('li'); if(li) setYear(+li.dataset.y); });
+$('events').addEventListener('keydown',e=>{ if(e.key==='Enter'){ const li=e.target.closest('li'); if(li) setYear(+li.dataset.y); }});
+window.addEventListener('hashchange',()=>{ const h=readHash(); if(!h) return; S.lang=h.lang; if(h.text!==S.text) setText(h.text); else renderAll(); });
+document.querySelectorAll('[data-sj]').forEach(b=>b.onclick=()=>{ S.sojourn=b.dataset.sj; recompute(); S.year=clampYear(S.year); renderAll(); });
+document.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>{ S.cmpView=b.dataset.cv; renderCompare(); save(); });
+document.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{ S.cmpAlign=b.dataset.al; renderCompare(); save(); });
+$('cmp-keys').addEventListener('click',e=>{ const b=e.target.closest('[data-settext]'); if(b) setText(b.dataset.settext); });
+function selectAny(id){   // a person missing from the current text (Cainan) switches to a text that has him
+  S.sel=id;
+  if (byId[id]) renderAll(); else setText(TEXTS.find(tx=>ALL[tx].byId[id]));
+}
+$('cmp-chart').addEventListener('click',e=>{ const r=e.target.closest('.row'); if(r) selectAny(r.dataset.id); });
+$('cmp-table').addEventListener('click',e=>{ const r=e.target.closest('tr[data-id]'); if(r) selectAny(r.dataset.id); });
+let rz; window.addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ renderChart(); if(S.cmpView==='chart') renderCmpChart(); },120); });
+
+recompute();
+S.year=clampYear(S.year);
+renderAll();
+})();
+</script>

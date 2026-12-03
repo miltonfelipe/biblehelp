@@ -1,0 +1,20 @@
+{
+  "name": "bible-timeline-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "IDE-style bilingual (EN/PT) timeline of biblical lifespans from Adam to Solomon, comparing the Hebrew, Septuagint and Samaritan chronologies.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/postbuild.mjs",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3",
+    "vite": "5.4.11",
+    "vite-plugin-singlefile": "2.0.3",
+    "vitest": "2.1.8"
+  }
+}
